@@ -1,8 +1,25 @@
 # Change log
 
-## [1.1.0] (unreleased)
+## [1.1.0]
 
 Requires rulii 2.3.0 (1.0.0 runs on 2.2.0).
+
+#### From rulii 2.3.0
+- **Behaviour change:** `@Decimal` no longer accepts leading or trailing spaces unless `allowSpace = true`. Its
+  `allowSpace` attribute was always documented as false by default, but rulii's `decimal` validator started with
+  the setting on up to 2.2.0, so `"  100.00  "` passed. Use `@Decimal(allowSpace = true)` for the old behaviour.
+- Jakarta EL written as `${...}` in an `@Expr` or `@Bind(expr = ...)` now works under rulii-spring, as `#{...}`
+  always did. With rulii 2.2.0 rulii-spring took the expression for a Spring property placeholder and failed with
+  `PlaceholderResolutionException`.
+
+#### Bean flows run on their own
+- **Behaviour change, with rulii 2.3.0, for a bean flow run on its own:** a flow from `getRuleFlow`,
+  `getParametersRuleFlow` or `getReturnValueRuleFlow`, run by your code or embedded in a flow of yours without a
+  `ruleViolations` collector bound, used to leave its defaulted collector (and `$root`, `$traversal`, `$groups`) in
+  your bindings, where the report could be read afterwards. rulii 2.3.0 binds a flow's defaults in the flow's own
+  scope, so they go with it: bind a `RuleViolations` (a `BeanRuleViolations` for property paths and root beans) as
+  `ruleViolations` before running the flow, and read the report from it. `validate`, `validateIn` and the Spring
+  integration bind their own collector and are not affected.
 
 #### Performance
 - A predefined constraint is no longer run through the rule engine. A rule backed by one of rulii's own validators

@@ -43,7 +43,7 @@ which.
 <dependency>
     <groupId>org.rulii</groupId>
     <artifactId>rulii-bean-validation</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
@@ -64,13 +64,14 @@ Validator validator = Validation.byProvider(RuliiValidationProvider.class)
         .getValidator();
 ```
 
-**Spring Boot.** [rulii-spring](https://github.com/algox/rulii-spring) 2.2 and later brings this library in, so there
-is nothing to add and nothing to select: its auto-configuration defines the application's `Validator` bean pinned to
-this provider, before Boot's own validation auto-configuration runs, so Hibernate Validator is never bootstrapped even
-if it is still present. The same wiring gives `@Validate` the Spring rule registry, so a rule bean is attachable by its
-bean name. Keep `spring-boot-starter-validation` for Boot's wiring and its EL implementation, but exclude
-`hibernate-validator` from it, for the one code path rulii-spring cannot reach: a library that calls
-`Validation.buildDefaultValidatorFactory()` itself. To stay on Hibernate Validator for now, set
+**Spring Boot.** Add this library beside [rulii-spring](https://github.com/algox/rulii-spring) 2.3: adding the
+dependency is the switch (rulii-spring 2.2 brought the library in itself). Its auto-configuration then defines the
+application's `Validator` bean pinned to this provider, so it is selected even when Hibernate Validator is still on
+the classpath. The same wiring gives `@Validate` the Spring rule registry, so a rule bean is attachable by its bean
+name. Taking Hibernate Validator out is optional: while it is present JPA goes on validating entities with it, and a
+library that calls `Validation.buildDefaultValidatorFactory()` itself gets whichever provider comes first on the
+classpath. To take it out, keep `spring-boot-starter-validation` for Boot's wiring and its EL implementation and
+exclude `hibernate-validator` from it. To stay on Hibernate Validator while this library is present, set
 `rulii.validation.enabled=false`; rulii-spring then pins the `Validator` bean to Hibernate Validator instead.
 
 The `javax.validation` namespace is not supported. A project still on it migrates to `jakarta.validation` first.

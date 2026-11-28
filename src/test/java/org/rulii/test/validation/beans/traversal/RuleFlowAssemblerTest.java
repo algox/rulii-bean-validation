@@ -127,20 +127,28 @@ public class RuleFlowAssemblerTest {
         Order order = new Order();
         order.code = "ok";
 
+        BeanRuleViolations violations = new BeanRuleViolations();
         ScopedBindings bindings = Bindings.builder().scoped();
         bindings.bind(BindingPlan.THIS, Object.class, order);
+        bindings.bind(BindingPlan.RULE_VIOLATIONS, RuleViolations.class, violations);
         flow.run(bindings);
 
-        // The defaults land in the caller's bindings: the report is readable afterwards.
-        Object report = bindings.getValue(BindingPlan.RULE_VIOLATIONS);
-        assertInstanceOf(BeanRuleViolations.class, report);
-        BeanRuleViolations violations = (BeanRuleViolations) report;
-        assertSame(order, violations.getRootBean());
-        assertSame(order, bindings.getValue(BindingPlan.ROOT));
-        assertInstanceOf(Traversal.class, bindings.getValue(BindingPlan.TRAVERSAL));
+        // The caller's collector takes the violations; $root and the traversal are defaulted inside the flow.
         assertEquals(List.of("name_notNull", "Order_validOrder"), violations.getBeanViolations().stream().map(RuleViolation::getRuleName).toList());
         assertEquals("name", violations.getBeanViolations().get(0).getPropertyPath().toString());
         assertEquals("", violations.getBeanViolations().get(1).getPropertyPath().toString());
+
+        // The defaults go with the flow's scope: nothing is left in the caller's bindings.
+        assertSame(violations, bindings.getValue(BindingPlan.RULE_VIOLATIONS));
+        assertNull(bindings.getBinding(BindingPlan.ROOT));
+        assertNull(bindings.getBinding(BindingPlan.TRAVERSAL));
+        assertNull(bindings.getBinding(BindingPlan.GROUPS));
+
+        // Without a collector the flow still runs, into a collector of its own that goes with it.
+        ScopedBindings bare = Bindings.builder().scoped();
+        bare.bind(BindingPlan.THIS, Object.class, order);
+        assertDoesNotThrow(() -> { flow.run(bare); });
+        assertNull(bare.getBinding(BindingPlan.RULE_VIOLATIONS));
 
         // Without $this the flow refuses to run.
         assertThrows(UnrulyException.class, () -> flow.run(Bindings.builder().standard()));

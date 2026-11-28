@@ -316,8 +316,8 @@ public class Trip {
 }
 ```
 
-- Jakarta EL is written here as `#{...}`. `${...}` evaluates the same, but with rulii-spring it is read as a Spring
-  property placeholder, so `#{...}` is the form that works everywhere.
+- Jakarta EL is written here as `#{...}`; `${...}` evaluates the same, with rulii-spring too (rulii 2.2.0 read it
+  as a Spring property placeholder there).
 - The script sees the same scope a `@Validate` rule does: sibling properties by name, `$this`, `$root`, `$parent`,
   `$groups`, and on an executable the arguments or `$returnValue`.
 - The language comes from `lang` on the annotation, else the nearest `@ExprDefaults` on the class or its package,
@@ -503,6 +503,19 @@ for (MaterializedRule rule : rules.getRules()) {
 
 RuleFlow<?> flow = validator.getRuleFlow(Order.class);
 ```
+
+To run a flow on its own, bind the object as `$this` and a collector as `ruleViolations`; the report is the
+collector:
+
+```java
+BeanRuleViolations violations = new BeanRuleViolations(order);
+ScopedBindings bindings = Bindings.builder().scoped();
+bindings.bind("$this", Object.class, order);
+bindings.bind("ruleViolations", RuleViolations.class, violations);
+flow.run(bindings);
+```
+
+Without a bound collector the flow reports to one of its own, which goes with the flow (from rulii 2.3.0).
 
 Methods and constructors get a parameters flow and a return-value flow of their own, through
 `getParametersRuleFlow` and `getReturnValueRuleFlow`. `getBeanClasses()` lists the classes a validator has read so

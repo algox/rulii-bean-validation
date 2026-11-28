@@ -427,13 +427,16 @@ public class TraversalTest {
         customer.name = "ok";
         customer.address = address("");
 
+        // Only $this and the collector are bound: $root, the traversal and the groups are defaulted inside the flow.
+        BeanRuleViolations violations = new BeanRuleViolations();
         ScopedBindings bindings = Bindings.builder().scoped();
         bindings.bind(BindingPlan.THIS, Object.class, customer);
+        bindings.bind(BindingPlan.RULE_VIOLATIONS, RuleViolations.class, violations);
         flow(Customer.class).run(RuleContext.builder().with(bindings).registry(REGISTRY).build());
 
-        BeanRuleViolations violations = (BeanRuleViolations) bindings.getValue(BindingPlan.RULE_VIOLATIONS);
         assertEquals(List.of("city_notBlank@address.city"), report(violations));
-        assertSame(customer, violations.getRootBean());
+        assertNull(bindings.getBinding(BindingPlan.ROOT));
+        assertNull(bindings.getBinding(BindingPlan.TRAVERSAL));
     }
 
     @Test
