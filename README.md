@@ -100,10 +100,9 @@ release is about what a validation call costs.
 - **A class with nothing but predefined constraints needs no engine around it** — no bindings and no rule flow:
   `validate` reads its properties and asks the validators, at the root of a call and wherever a cascade reaches an
   object of such a class. A class that declares nothing to validate returns its empty report at once.
-- **What it adds up to** — on our benchmark machine a bean of ten satisfied constraints validates in about 1.5 µs,
-  where 1.0.0 on rulii 2.2.0 took 29 µs, and an order cascading into a hundred lines in about 39 µs, where it took
-  1.7 ms. For scale, Hibernate Validator 9.1 validates the same bean in about 0.75 µs and the same order in about
-  17 µs on that machine.
+- **What it adds up to** — on our benchmark machine, on one thread, a bean of ten satisfied constraints is validated
+  about 640,000 times a second, where 1.0.0 on rulii 2.2.0 managed 34,000, and an order cascading into a hundred
+  lines about 23,000 times a second, where it managed 590.
 - **What a listener sees** — a `RuleListener` still sees every rule. A `RuleSetListener` no longer hears from a
   validation call, and a `RuleFlowListener` hears of the flows that actually run. `validateIn` is not affected. See
   [How a constraint runs](#how-a-constraint-runs).
