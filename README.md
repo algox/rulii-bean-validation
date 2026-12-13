@@ -332,9 +332,11 @@ public class Trip {
 a whole class or package:
 
 ```java
-@Expr(value = "end.isAfter(start)", lang = "js", errorCode = "trip.end")
+@Expr(value = "ctx.end.isAfter(ctx.start)", lang = "js", errorCode = "trip.end")
 public LocalDate end;
 ```
+
+Outside Jakarta EL a script reaches the bindings through `ctx` (`ctx.end`, `ctx.start`), not by bare name.
 
 The same engines back script conditions in registry rules (`Condition.builder().build(script)`), so a rule attached
 with `@Validate` can be a script too, in a language your domain experts read.
