@@ -20,6 +20,9 @@ package org.rulii.validation.beans.extract;
 import jakarta.validation.valueextraction.ValueExtractor;
 import org.rulii.lib.spring.util.Assert;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Builder for a {@link ValueExtractorRegistry}.
  *
@@ -28,12 +31,12 @@ import org.rulii.lib.spring.util.Assert;
  */
 public final class ValueExtractorRegistryBuilder {
 
-    private final ValueExtractorRegistry registry;
+    private final boolean registerDefaults;
+    private final List<ValueExtractor<?>> extractors = new ArrayList<>();
 
-    private ValueExtractorRegistryBuilder(ValueExtractorRegistry registry) {
+    private ValueExtractorRegistryBuilder(boolean registerDefaults) {
         super();
-        Assert.notNull(registry, "registry cannot be null.");
-        this.registry = registry;
+        this.registerDefaults = registerDefaults;
     }
 
     /**
@@ -42,7 +45,7 @@ public final class ValueExtractorRegistryBuilder {
      * @return the builder.
      */
     public static ValueExtractorRegistryBuilder empty() {
-        return new ValueExtractorRegistryBuilder(new DefaultValueExtractorRegistry(false));
+        return new ValueExtractorRegistryBuilder(false);
     }
 
     /**
@@ -51,7 +54,7 @@ public final class ValueExtractorRegistryBuilder {
      * @return the builder.
      */
     public static ValueExtractorRegistryBuilder standard() {
-        return new ValueExtractorRegistryBuilder(new DefaultValueExtractorRegistry(true));
+        return new ValueExtractorRegistryBuilder(true);
     }
 
     /**
@@ -62,11 +65,24 @@ public final class ValueExtractorRegistryBuilder {
      */
     public ValueExtractorRegistryBuilder extractor(ValueExtractor<?> extractor) {
         Assert.notNull(extractor, "extractor cannot be null.");
-        registry.register(extractor);
+        // A wrong extractor is refused here, where it is added, not at build().
+        ValueExtractorDescriptor.of(extractor);
+        extractors.add(extractor);
         return this;
     }
 
+    /**
+     * Builds a new registry; an extractor added to this builder afterwards does not reach it.
+     *
+     * @return the registry.
+     */
     public ValueExtractorRegistry build() {
-        return registry;
+        ValueExtractorRegistry result = new DefaultValueExtractorRegistry(registerDefaults);
+
+        for (ValueExtractor<?> extractor : extractors) {
+            result.register(extractor);
+        }
+
+        return result;
     }
 }

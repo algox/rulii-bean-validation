@@ -31,6 +31,7 @@ import org.rulii.validation.beans.PropertyPath;
 import org.rulii.validation.beans.assembly.BindingPlan;
 import org.rulii.validation.beans.assembly.MaterializedRules;
 import org.rulii.validation.beans.extract.ValueExtractorDescriptor;
+import org.rulii.validation.beans.extract.standard.IterableValueExtractor;
 import org.rulii.validation.beans.model.ContainerElementDefinition;
 import org.rulii.validation.beans.model.GroupConversions;
 import org.rulii.validation.beans.util.reflect.Types;
@@ -124,15 +125,16 @@ public final class ContainerWalker {
         Assert.notNull(descriptor, "container element [" + node.getName() + "] of [" + node.getSourceDeclaration().describe()
                 + "] has no extractor.");
 
-        extract(descriptor, container, node, new Receiver(base, descriptor) {
+        extract(descriptor, container, node, new Receiver(base, descriptor, container) {
             @Override
-            void on(PropertyPath path, String nodeName, boolean keyed, Object key, Object value) {
-                element(node, path, nodeName, keyed, key, value);
+            void on(PropertyPath path, PropertyPath cascadePath, String nodeName, boolean keyed, Object key, Object value) {
+                element(node, path, cascadePath, nodeName, keyed, key, value);
             }
         });
     }
 
-    private void element(ContainerElementDefinition node, PropertyPath path, String nodeName, boolean keyed, Object key, Object value) {
+    private void element(ContainerElementDefinition node, PropertyPath path, PropertyPath cascadePath, String nodeName, boolean keyed,
+                         Object key, Object value) {
         if (traversal.halted(collector)) return;
 
         PropertyPath elementPath = nodeName != null ? path.element(nodeName) : path;
@@ -153,7 +155,9 @@ public final class ContainerWalker {
 
             if (value == null) return;
 
-            if (cascading && node.isCascaded()) descend(value, path, elementPath, node.getGroupConversions());
+            if (cascading && node.isCascaded()) {
+                descend(value, cascadePath, nodeName != null ? cascadePath.element(nodeName) : cascadePath, node.getGroupConversions());
+            }
 
             for (ContainerElementDefinition child : node.getChildren()) {
                 walk(value, child, elementPath);
@@ -179,7 +183,7 @@ public final class ContainerWalker {
      * Cascades a {@code @Valid} value: into the elements when the value is a container, into the value
      * itself otherwise, with the given group conversions.
      *
-     * @param value the value; null cascades nothing.
+     * @param value the value; null cascades nothing, nor does a null element of a container.
      * @param declaredType the declared type of the value.
      * @param path the path of the value.
      * @param conversions the {@code @ConvertGroup} conversions declared beside the {@code @Valid}.
@@ -201,10 +205,11 @@ public final class ContainerWalker {
             return;
         }
 
-        extract(descriptor, value, null, new Receiver(path, descriptor) {
+        extract(descriptor, value, null, new Receiver(path, descriptor, value) {
             @Override
-            void on(PropertyPath elementPath, String nodeName, boolean keyed, Object key, Object element) {
-                descend(element, elementPath, nodeName != null ? elementPath.element(nodeName) : elementPath, conversions);
+            void on(PropertyPath elementPath, PropertyPath cascadePath, String nodeName, boolean keyed, Object key, Object element) {
+                if (element == null) return;
+                descend(element, cascadePath, nodeName != null ? cascadePath.element(nodeName) : cascadePath, conversions);
             }
         });
     }
@@ -280,41 +285,50 @@ public final class ContainerWalker {
 
     /**
      * Turns the extractor callbacks into subscripted paths: the subscript lands on the container's
-     * own node, the element node (if the extractor names one) follows.
+     * own node, the element node (if the extractor names one) follows. A list declared as an
+     * {@code Iterable} or a {@code Collection} is subscripted by index for the elements that descend
+     * ({@code items[2].name}), as the reference implementation does; the elements' own constraints stay
+     * at {@code items[].<iterable element>}.
      */
     private abstract static class Receiver implements ValueExtractor.ValueReceiver {
 
         private final PropertyPath base;
         private final Class<?> containerClass;
         private final int typeArgumentIndex;
+        private final boolean listAsIterable;
+        private int position = 0;
 
-        private Receiver(PropertyPath base, ValueExtractorDescriptor descriptor) {
+        private Receiver(PropertyPath base, ValueExtractorDescriptor descriptor, Object container) {
             super();
             this.base = base;
             this.containerClass = descriptor.getContainerType();
             this.typeArgumentIndex = descriptor.getTypeArgumentIndex();
+            this.listAsIterable = container instanceof List && descriptor.getExtractor() instanceof IterableValueExtractor;
         }
 
-        abstract void on(PropertyPath path, String nodeName, boolean keyed, Object key, Object value);
+        abstract void on(PropertyPath path, PropertyPath cascadePath, String nodeName, boolean keyed, Object key, Object value);
 
         @Override
         public void value(String nodeName, Object object) {
-            on(base, nodeName, false, null, object);
+            on(base, base, nodeName, false, null, object);
         }
 
         @Override
         public void iterableValue(String nodeName, Object object) {
-            on(base.inIterable(containerClass, typeArgumentIndex), nodeName, false, null, object);
+            PropertyPath path = base.inIterable(containerClass, typeArgumentIndex);
+            on(path, listAsIterable ? base.withIndex(position++, containerClass, typeArgumentIndex) : path, nodeName, false, null, object);
         }
 
         @Override
         public void indexedValue(String nodeName, int i, Object object) {
-            on(base.withIndex(i, containerClass, typeArgumentIndex), nodeName, false, null, object);
+            PropertyPath path = base.withIndex(i, containerClass, typeArgumentIndex);
+            on(path, path, nodeName, false, null, object);
         }
 
         @Override
         public void keyedValue(String nodeName, Object key, Object object) {
-            on(base.withKey(key, containerClass, typeArgumentIndex), nodeName, true, key, object);
+            PropertyPath path = base.withKey(key, containerClass, typeArgumentIndex);
+            on(path, path, nodeName, true, key, object);
         }
     }
 }

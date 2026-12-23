@@ -49,10 +49,12 @@ import org.rulii.validation.beans.BeanRuleViolations;
 import org.rulii.validation.beans.BeanValidationException;
 import org.rulii.validation.beans.BeanValidationResult;
 import org.rulii.validation.beans.BeanValidator;
+import org.rulii.validation.beans.BeanValidatorBuilder;
 import org.rulii.validation.beans.ExecutableBeanValidator;
 import org.rulii.validation.beans.Validate;
 import org.rulii.validation.beans.ValidateRuleNotFoundException;
 import org.rulii.validation.beans.assembly.BindingPlan;
+import org.rulii.validation.beans.extract.NoValueExtractorException;
 import org.rulii.validation.beans.group.InvalidGroupException;
 import org.rulii.validation.beans.mapper.ConstraintMapperRegistry;
 import org.rulii.validation.beans.mapper.SimpleConstraintMapper;
@@ -473,6 +475,18 @@ public class BeanValidatorTest {
     }
 
     @Test
+    public void anExtractorAddedAfterBuildDoesNotReachTheBuiltValidator() {
+        BeanValidatorBuilder builder = BeanValidator.builder();
+        BeanValidator first = builder.build();
+        BeanValidator second = builder.extractor(new BoxValueExtractor()).build();
+
+        assertEquals(1, second.validate(new BoxedName()).size());
+        // Not read by the first validator before the extractor was added.
+        assertThrows(NoValueExtractorException.class, () -> first.validate(new BoxedName()));
+        assertNull(first.getValueExtractorRegistry().find(Box.class, 0));
+    }
+
+    @Test
     public void cachesPerClassAndIsReusable() {
         BeanValidator validator = validator();
 
@@ -670,6 +684,10 @@ public class BeanValidatorTest {
         Integer count;
 
         Box<@NotBlank String> box;
+    }
+
+    public static class BoxedName {
+        Box<@NotBlank String> name = new Box<>("");
     }
 
     public static class Boom {

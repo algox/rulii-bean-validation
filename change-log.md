@@ -1,5 +1,29 @@
 # Change log
 
+## [1.2.0] (unreleased)
+
+Requires rulii 2.4.0.
+
+#### From rulii 2.4.0
+- **Behaviour change:** `NaN` (a `Double` or `Float`) fails `@Min`, `@Max`, `@DecimalMin` and `@DecimalMax`, which it
+  used to pass, and `@Positive`, `@PositiveOrZero`, `@Negative` and `@NegativeOrZero`, where it used to fail the call.
+  Hibernate Validator does the same.
+
+#### Containers
+- `@Valid` on a container itself (`@Valid List<Item>`, a set, map or iterable, a method parameter or return value)
+  skips a null element, and `@Valid Optional<Item>` an empty `Optional`, as `@Valid` on the type argument
+  (`List<@Valid Item>`) always did. It used to fail the call with a `BeanValidationException`. To refuse null
+  elements, write `List<@NotNull Item>`.
+- **Behaviour change:** every bad element of a set is reported. The elements share one path (`items[].name`), and
+  violations of the same constraint with the same message were taken for one, so `Set<@Valid Item>` with two blank
+  names gave one violation. The same goes for `@Valid Collection<Item>` and for `Set<@Size(min = 3) String>`. Two
+  `BeanRuleViolation`s are now equal only when they are also about the same object and the same value.
+- **Behaviour change:** a list declared as a `Collection` or an `Iterable` is reported with the index of the bad
+  element, `items[2].name`, as one declared as a `List` always was; it used to be `items[].name`. Constraints on the
+  element itself keep `items[].<iterable element>`, and a set has no index. Hibernate Validator does the same.
+- A value extractor given to a `BeanValidatorBuilder` or a `ValueExtractorRegistryBuilder` after `build()` no longer
+  reaches what was already built; `build()` makes a new registry each time, as it does for the constraint mappers.
+
 ## [1.1.0]
 
 Requires rulii 2.3.0 (1.0.0 runs on 2.2.0).

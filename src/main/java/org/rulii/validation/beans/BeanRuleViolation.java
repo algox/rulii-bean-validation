@@ -294,20 +294,23 @@ public class BeanRuleViolation extends RuleViolation implements ConstraintViolat
     }
 
     /**
-     * Two violations are the same when the same rule reported them with the same code, message and
-     * path: one rule may report several violations at one place with different messages (a constraint
-     * validator building them), and each counts.
+     * Two violations are the same when the same rule reported them on the same object and value with the
+     * same code, message and path: one rule may report several violations at one place with different
+     * messages (a constraint validator building them), and the elements of a set share one path
+     * ({@code lines[].name}), and each counts.
      */
     @Override
     public boolean equals(Object o) {
         if (!super.equals(o)) return false;
         BeanRuleViolation that = (BeanRuleViolation) o;
-        return propertyPath.equals(that.propertyPath) && Objects.equals(getErrorMessage(), that.getErrorMessage());
+        return leafBean == that.leafBean && invalidValue == that.invalidValue
+                && propertyPath.equals(that.propertyPath) && Objects.equals(getErrorMessage(), that.getErrorMessage());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), propertyPath, getErrorMessage());
+        return Objects.hash(super.hashCode(), System.identityHashCode(leafBean), System.identityHashCode(invalidValue),
+                propertyPath, getErrorMessage());
     }
 
     @Override

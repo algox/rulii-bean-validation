@@ -212,7 +212,7 @@ public class BeanRuleViolationsTest {
         assertNotEquals(violations.getBeanViolations().get(1), violations.getBeanViolations().get(2));
         assertNotEquals(violations.getBeanViolations().get(0), violations.getBeanViolations().get(3));
         assertEquals(violations.getBeanViolations().get(0), new BeanRuleViolation(violations.getBeanViolations().get(0),
-                PropertyPath.root().property("code"), null, null, null, null));
+                PropertyPath.root().property("code"), null, violations.getBeanViolations().get(0).getInvalidValue(), parent, null));
         assertNotEquals(violations.getBeanViolations().get(0).hashCode(), violations.getBeanViolations().get(1).hashCode());
     }
 
@@ -296,11 +296,13 @@ public class BeanRuleViolationsTest {
         assertThrows(IllegalArgumentException.class, () -> new BeanRuleViolation(plain, null, null, null, null, null));
 
         BeanRuleViolation a = new BeanRuleViolation(plain, PropertyPath.root().property("x"), null, null, null, null);
-        BeanRuleViolation b = new BeanRuleViolation(plain, PropertyPath.root().property("x"), null, "ignored", null, null);
+        BeanRuleViolation b = new BeanRuleViolation(plain, PropertyPath.root().property("x"), null, null, null, "ignored");
         BeanRuleViolation c = new BeanRuleViolation(plain, PropertyPath.root().property("y"), null, null, null, null);
         assertEquals(a, b);
         assertEquals(a.hashCode(), b.hashCode());
         assertNotEquals(a, c);
+        assertNotEquals(a, new BeanRuleViolation(plain, PropertyPath.root().property("x"), null, "value", null, null));
+        assertNotEquals(a, new BeanRuleViolation(plain, PropertyPath.root().property("x"), null, null, "object", null));
         assertNotEquals(a, plain);
         assertNotEquals(plain, a);
         assertEquals(List.of(BeanRuleViolation.PROPERTY_PATH_PARAMETER), List.copyOf(a.getParameters().keySet()));

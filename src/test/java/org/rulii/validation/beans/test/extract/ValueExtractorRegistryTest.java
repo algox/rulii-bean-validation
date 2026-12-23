@@ -20,9 +20,11 @@ package org.rulii.validation.beans.test.extract;
 import jakarta.validation.ConstraintDeclarationException;
 import jakarta.validation.valueextraction.ExtractedValue;
 import jakarta.validation.valueextraction.ValueExtractor;
+import jakarta.validation.valueextraction.ValueExtractorDefinitionException;
 import org.junit.jupiter.api.Test;
 import org.rulii.validation.beans.extract.ValueExtractorDescriptor;
 import org.rulii.validation.beans.extract.ValueExtractorRegistry;
+import org.rulii.validation.beans.extract.ValueExtractorRegistryBuilder;
 import org.rulii.validation.beans.extract.standard.IterableValueExtractor;
 import org.rulii.validation.beans.extract.standard.ListValueExtractor;
 import org.rulii.validation.beans.extract.standard.MapKeyValueExtractor;
@@ -127,6 +129,30 @@ public class ValueExtractorRegistryTest {
         assertEquals(8, registry.getDescriptors().size());
         assertSame(custom, registry.find(List.class, 0).getExtractor());
         assertSame(custom, registry.find(ArrayList.class, 0).getExtractor());
+    }
+
+    @Test
+    public void eachBuildMakesItsOwnRegistry() {
+        ValueExtractorRegistryBuilder builder = ValueExtractorRegistry.builder();
+        ValueExtractorRegistry first = builder.build();
+        ValueExtractorRegistry second = builder.extractor(new TaggedExtractor()).build();
+
+        assertNotSame(first, second);
+        assertNull(first.find(Tagged.class, 0));
+        assertInstanceOf(TaggedExtractor.class, second.find(Tagged.class, 0).getExtractor());
+
+        // What is registered on a built registry stays there.
+        second.register(new ValueExtractorDescriptorTest.PairSecondExtractor());
+        assertNull(builder.build().find(ValueExtractorDescriptorTest.Pair.class, 1));
+    }
+
+    @Test
+    public void theBuilderRefusesAWrongExtractorWhenItIsAdded() {
+        ValueExtractorRegistryBuilder builder = ValueExtractorRegistry.builder();
+        assertThrows(IllegalArgumentException.class, () -> builder.extractor(null));
+        assertThrows(ValueExtractorDefinitionException.class,
+                () -> builder.extractor(new ValueExtractorDescriptorTest.NoMarker()));
+        assertEquals(8, builder.build().getDescriptors().size());
     }
 
     @Test

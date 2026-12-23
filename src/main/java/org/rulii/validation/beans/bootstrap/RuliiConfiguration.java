@@ -59,10 +59,12 @@ import java.util.Set;
  * core context options}.
  * <p>
  * XML is never read: {@link #ignoreXmlConfiguration()} is already the case, and
- * {@link #addMapping(InputStream)} fails, since constraint mapping files are not supported. The
- * message interpolator, traversable resolver, constraint validator factory and parameter name provider
- * are recorded and exposed by the factory for frameworks that set them; the clock provider is wired into
- * the rules' context.
+ * {@link #addMapping(InputStream)} fails, since constraint mapping files are not supported. The other
+ * settings of the specification are used by the validators the factory builds: the message interpolator
+ * renders the messages of constraint violations when it is not our own, the traversable resolver decides
+ * which properties are validated and cascaded into, the constraint validator factory creates the
+ * validators of validator-backed constraints, the parameter name provider names the parameters of
+ * constrained executables, and the clock provider is the rules' clock.
  *
  * @author Max Arulananthan
  * @since 1.0
