@@ -99,9 +99,17 @@ public final class ExecutableBeanValidator implements ExecutableValidator {
     @Override
     public <T> BeanValidationResult<T> validateParameters(T object, Method method, Object[] parameterValues, Class<?>... groups) {
         Assert.notNull(object, "object cannot be null.");
+        return validateParameters(object.getClass(), object, method, parameterValues, groups);
+    }
+
+    /**
+     * Validates the arguments of a method as the given type defines it: the class of the object, or the interface
+     * a generated object stands for.
+     */
+    <T> BeanValidationResult<T> validateParameters(Class<?> type, T object, Method method, Object[] parameterValues, Class<?>... groups) {
         Assert.notNull(method, "method cannot be null.");
-        BeanRuleViolations violations = validator.violations(object, object.getClass(), parameterValues, null);
-        BeanValidator.ExecutableEntry entry = parameters(object.getClass(), method, parameterValues);
+        BeanRuleViolations violations = validator.violations(object, type, parameterValues, null);
+        BeanValidator.ExecutableEntry entry = parameters(type, method, parameterValues);
 
         if (entry != null) {
             run(entry.parametersFlow, object, violations, GroupPlan.of(groups),

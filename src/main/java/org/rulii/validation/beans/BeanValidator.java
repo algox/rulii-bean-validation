@@ -57,6 +57,7 @@ import org.rulii.validation.beans.traversal.TraversableResolvers;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -370,6 +371,30 @@ public final class BeanValidator implements Validator {
     }
 
     // ---- rulii-native ----
+
+    /**
+     * Creates an instance of an interface whose methods are validations: calling one validates its arguments,
+     * bound by parameter name, against the {@link Validate @Validate}, {@link Bind @Bind}, {@link Expr @Expr} and
+     * constraints the method declares. A {@code void} method throws the violations as a
+     * {@link jakarta.validation.ConstraintViolationException}, a method returning {@link BeanValidationResult}
+     * returns them, and a {@code default} method runs as written.
+     *
+     * <p>The interface is read here, and a method that could not do what it says is refused: another return
+     * type, nothing to validate the arguments with, validation declared for the return value or on a
+     * {@code default} method, groups without {@code Default}, or rules that read the arguments by name when
+     * the names were not compiled in ({@code -parameters}, or {@code @Param}).</p>
+     *
+     * @param type the interface; {@link ValidationService} marks one for rulii-spring to register and is not needed here.
+     * @param <T> the interface.
+     * @return the instance.
+     * @throws IllegalArgumentException if the type is null or not an interface.
+     * @throws org.rulii.validation.beans.model.IllegalExecutableConstraintException if a method is refused.
+     * @since 1.2
+     */
+    public <T> T createValidator(Class<T> type) {
+        Assert.notNull(type, "type cannot be null.");
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, new ValidatorInvocationHandler(type, this)));
+    }
 
     /**
      * Validates an object inside an existing context, so its rules share the context's bindings, trace

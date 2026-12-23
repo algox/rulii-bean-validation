@@ -4,6 +4,15 @@
 
 Requires rulii 2.4.0.
 
+#### Validation services
+- `BeanValidator.createValidator(OrderValidator.class)` creates an instance of an interface whose methods are
+  validations: calling one validates its arguments, bound by parameter name, against the `@Validate`, `@Bind`,
+  `@Expr` and constraints the method declares. A `void` method throws a `ConstraintViolationException`, a method
+  returning `BeanValidationResult` returns the violations, and a `default` method runs as written. A method that could
+  not do what it says is refused when the instance is created. Rules read the arguments by name, so compile the
+  interface with `-parameters` or name its parameters with `@Param`.
+- `@ValidationService` marks such an interface for rulii-spring 2.4.0, which registers it as a bean.
+
 #### From rulii 2.4.0
 - **Behaviour change:** `NaN` (a `Double` or `Float`) fails `@Min`, `@Max`, `@DecimalMin` and `@DecimalMax`, which it
   used to pass, and `@Positive`, `@PositiveOrZero`, `@Negative` and `@NegativeOrZero`, where it used to fail the call.
