@@ -236,7 +236,7 @@ outcome for an ordinary bean, and most match Hibernate Validator's own behaviour
 
 **Supersets, matching Hibernate Validator**
 
-- `@Min`, `@Max`, `@DecimalMin` and `@DecimalMax` also accept `double`, `float` and `CharSequence`; `NaN` passes
+- `@Min`, `@Max`, `@DecimalMin` and `@DecimalMax` also accept `double`, `float` and `CharSequence`; `NaN` fails
   the numeric constraints; `-0.0` counts as negative.
 - Cycle detection is per validation call, not per navigation path: a shared object reached by two paths is
   reported once.

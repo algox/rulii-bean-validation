@@ -25,11 +25,13 @@
 
 - [What is it?](#what-is-it)
 - [Why rulii bean validation?](#why-rulii-bean-validation)
+- [What's New in 1.2.0](#whats-new-in-120)
 - [What's New in 1.1.0](#whats-new-in-110)
 - [Annotations for invariants, rules for decisions](#annotations-for-invariants-rules-for-decisions)
 - [Getting Started](#getting-started)
 - [Validating a Bean](#validating-a-bean)
 - [Attaching rulii Rules with `@Validate`](#attaching-rulii-rules-with-validate)
+- [Validation Services](#validation-services)
 - [Inline Conditions with `@Expr`](#inline-conditions-with-expr)
 - [Cross-Field Validation with Rules, Rule Sets and Flows](#cross-field-validation-with-rules-rule-sets-and-flows)
 - [Constraints](#constraints)
@@ -85,6 +87,24 @@ annotations do and adds what they cannot:
   constructor validation, the metadata API and the default message interpolation are all in place. The
   [migration guide](MIGRATION.md) lists what differs.
 - **Two dependencies.** rulii core and the `jakarta.validation` API. Nothing else is pulled in.
+
+---
+
+## What's New in 1.2.0
+
+Requires rulii 2.4.0.
+
+- **Validation services** — an interface whose methods are validations, with nothing to implement: each method declares what
+  it checks. With [rulii-spring](https://github.com/algox/rulii-spring) 2.4.0 they are beans. See
+  [Validation Services](#validation-services).
+- **`NaN` fails the numeric constraints** — `@Min`, `@Max`, `@DecimalMin` and `@DecimalMax` used to pass it, and the sign
+  constraints failed the call. As Hibernate Validator does.
+- **Every bad element of a set is reported** — elements with the same message were taken for one violation.
+- **A list declared as a `Collection` or `Iterable` says which element** — `items[2].name`, where it was `items[].name`.
+- **`@Valid` on a container skips null elements** — it used to fail the call. To refuse them, write
+  `List<@NotNull Item>`.
+
+Full details in the [changelog](change-log.md).
 
 ---
 
@@ -294,6 +314,32 @@ What a rule sees depends on where the annotation sits:
 Names are resolved at validation time, so what is registered under a name can change without recompiling the
 bean. A name that resolves to nothing fails loudly, never silently. `groups` select when the rules run exactly as
 a constraint's groups do; a rule that wants to branch further reads the groups being processed from `$groups`.
+
+---
+
+## Validation Services
+
+**New in 1.2.0** — the same object can be valid for one operation and not for another. Give each operation a method:
+
+```java
+@ValidationService
+public interface OrderValidator {
+
+    @Validate("withinLimit") @Bind(name = "limit", value = "500", type = Integer.class)
+    void canPlace(@NotNull @Valid Order order, Integer total);
+
+    @Validate("withinLimit") @Bind(name = "limit", value = "2000", type = Integer.class)
+    BeanValidationResult<?> checkBulkOrder(@NotNull @Valid Order order, Integer total);
+}
+```
+
+```java
+OrderValidator validator = beanValidator.createValidator(OrderValidator.class);
+validator.canPlace(order, 900);          // throws a ConstraintViolationException
+```
+
+A `void` method throws on a violation; one that returns `BeanValidationResult` returns them. rulii-spring 2.4.0 registers the
+interface as a bean, so inject it. Rules read the arguments by name: compile with `-parameters`, or name them with `@Param`.
 
 ---
 
