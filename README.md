@@ -150,7 +150,7 @@ The test for an `@Expr` is simple: *would this condition ever change for a busin
 
 ## Getting Started
 
-Java 17 or later. The library depends on rulii core (2.3.0 or later) and the Jakarta Validation API, both brought
+Java 17 or later. The library depends on rulii core (2.4.0 or later) and the Jakarta Validation API, both brought
 in transitively.
 
 **Maven**
@@ -158,13 +158,13 @@ in transitively.
 <dependency>
     <groupId>org.rulii</groupId>
     <artifactId>rulii-bean-validation</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
 </dependency>
 ```
 
 **Gradle**
 ```groovy
-implementation 'org.rulii:rulii-bean-validation:1.1.0'
+implementation 'org.rulii:rulii-bean-validation:1.2.0'
 ```
 
 **Using more than one rulii library?** Import the [rulii-bom](https://github.com/algox/rulii-bom) once and

@@ -1,6 +1,6 @@
 # Change log
 
-## [1.2.0] (unreleased)
+## [1.2.0]
 
 Requires rulii 2.4.0.
 
