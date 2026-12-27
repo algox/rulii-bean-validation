@@ -46,7 +46,9 @@ import java.lang.annotation.Target;
  * <p>At class level the binding lives beside the properties of the object: every constraint rule,
  * {@code @Validate} runnable and {@code @Expr} script of the object sees it, and so do the objects
  * cascaded into. On a method or constructor it lives beside the arguments or the return value, as
- * {@link #applyTo()} says, and nowhere else. Class-level bindings are inherited like class-level
+ * {@link #applyTo()} says, and is not seen on the other side. The rules of an argument or a return
+ * value that is cascaded into with {@code @Valid} see it too, so a method can tell the rules of a bean
+ * what it is being validated for. Class-level bindings are inherited like class-level
  * constraints; a subtype redeclaring a name replaces the inherited binding. Bindings for the
  * parameters follow the inheritance rules of parameter constraints (an override may not add or
  * redeclare them); bindings for the return value accumulate over the chain, an override's declaration
