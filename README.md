@@ -176,7 +176,7 @@ drop the versions. It pins a matching set of rulii, rulii-spring, rulii-bean-val
         <dependency>
             <groupId>org.rulii</groupId>
             <artifactId>rulii-bom</artifactId>
-            <version>2.3.0</version>
+            <version>2.4.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
